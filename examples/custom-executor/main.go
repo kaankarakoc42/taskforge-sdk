@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/kaankarakoc42/taskforge-sdk/pkg/executor"
+	"github.com/kaankarakoc42/taskforge-sdk/pkg/logger"
 )
 
 type HelloExecutor struct{}
@@ -13,7 +14,15 @@ func (h *HelloExecutor) Name() string {
 	return "hello"
 }
 
-func (h *HelloExecutor) Execute(_ context.Context, params map[string]interface{}) (executor.Result, error) {
+func (h *HelloExecutor) Execute(goCtx context.Context, params map[string]interface{}) (executor.Result, error) {
+	log := executor.LoggerFromContext(goCtx)
+	log.Info("running executor")
+
+	meta, ok := executor.TaskMetadataFromContext(goCtx)
+	if ok {
+		log.Debug("task id: " + meta.TaskID)
+	}
+
 	name, _ := params["name"].(string)
 	if name == "" {
 		name = "TaskForge SDK"
@@ -30,12 +39,15 @@ func (h *HelloExecutor) Execute(_ context.Context, params map[string]interface{}
 func main() {
 	executor.Register(&HelloExecutor{})
 
-	e, ok := executor.Get("hello")
-	if !ok {
-		panic("hello executor is not registered")
+	opts := &executor.InvokeOptions{
+		Logger: logger.NewConsoleLogger(),
+		Metadata: &executor.TaskMetadata{
+			TaskID: "example-task-001",
+			Attempt: 1,
+		},
 	}
 
-	result, err := e.Execute(context.Background(), map[string]interface{}{"name": "developer"})
+	result, err := executor.Invoke(context.Background(), "hello", map[string]interface{}{"name": "developer"}, opts)
 	if err != nil {
 		panic(err)
 	}

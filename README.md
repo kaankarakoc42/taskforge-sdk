@@ -1,14 +1,26 @@
 # TaskForge SDK
 
-TaskForge SDK provides a minimal, reusable executor abstraction for building task handlers in Go.
+TaskForge SDK is a minimal Go library for building reusable task executors.
 
-## Installation
+It is designed to let you write and test task logic **without needing a full backend or infrastructure**.
 
-```bash
-go get github.com/kaankarakoc42/taskforge-sdk
-```
+---
 
-## Example
+## 🚀 Why TaskForge SDK?
+
+Most task systems require:
+- queues
+- workers
+- infrastructure
+
+TaskForge SDK lets you:
+- write executors as plain Go code
+- run them locally
+- reuse the same logic in a distributed system later
+
+---
+
+## ⚡ Quick Example
 
 ```go
 package main
@@ -24,7 +36,10 @@ type HelloExecutor struct{}
 
 func (h *HelloExecutor) Name() string { return "hello" }
 
-func (h *HelloExecutor) Execute(_ context.Context, params map[string]interface{}) (executor.Result, error) {
+func (h *HelloExecutor) Execute(ctx context.Context, params map[string]interface{}) (executor.Result, error) {
+	log := executor.LoggerFromContext(ctx)
+	log.Info("running hello executor")
+
 	return executor.Result{
 		Output:  map[string]interface{}{"message": "hello from TaskForge SDK"},
 		Success: true,
@@ -33,10 +48,83 @@ func (h *HelloExecutor) Execute(_ context.Context, params map[string]interface{}
 
 func main() {
 	executor.Register(&HelloExecutor{})
-	e, _ := executor.Get("hello")
-	res, _ := e.Execute(context.Background(), map[string]interface{}{})
+
+	res, err := executor.Invoke(context.Background(), "hello", nil, nil)
+	if err != nil {
+		panic(err)
+	}
+
 	fmt.Println(res.Output)
 }
 ```
 
-See `examples/custom-executor/main.go` for a runnable sample.
+---
+
+## 🧩 Core Concepts
+
+### Executor
+
+```go
+type Executor interface {
+	Name() string
+	Execute(ctx context.Context, params map[string]interface{}) (Result, error)
+}
+```
+
+### Logger (via context)
+
+```go
+log := executor.LoggerFromContext(ctx)
+log.Info("message")
+```
+
+### Task Metadata (optional)
+
+```go
+meta, ok := executor.TaskMetadataFromContext(ctx)
+if ok {
+	log.Debug("task id: " + meta.TaskID)
+}
+```
+
+---
+
+## 📦 Examples
+
+See runnable example:
+
+examples/custom-executor/main.go
+
+---
+
+## 🤝 Contributing
+
+Want to build your own executor?
+
+👉 Start here: https://github.com/kaankarakoc42/taskforge-sdk/issues/1
+
+We are actively looking for contributors.
+
+---
+
+## 🎯 Use Cases
+
+- API health checks
+- background jobs
+- automation tasks
+- distributed worker systems
+
+---
+
+## 🧠 Philosophy
+
+- simple abstractions
+- no hidden magic
+- reusable logic
+- infrastructure optional
+
+---
+
+## 📄 License
+
+MIT
